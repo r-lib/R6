@@ -62,8 +62,16 @@ encapsulate({
       n <- lapply(names(labels), function(g) names(gen[[g]]))
       nms <- c(nms, unlist(n))
       cats <- c(cats, rep(labels, lengths(n)))
-      classnames <- c(classnames, rep(gen$classname, sum(lengths(n))))
+      classname <- if (is.null(gen$classname)) "unnamed" else gen$classname
+      classnames <- c(classnames, rep(classname, sum(lengths(n))))
     }
+
+    # finalize() moved from public to private in R6 2.4.0, and both are
+    # still supported, so it may differ between a class and its superclass.
+    keep <- nms != "finalize"
+    nms <- nms[keep]
+    cats <- cats[keep]
+    classnames <- classnames[keep]
 
     # Compare each name with its first occurrence, which is the one in the
     # class closest to the subclass.

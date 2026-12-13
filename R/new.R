@@ -42,7 +42,8 @@ generator_funs$new <- function(...) {
   }
 
   if (class) {
-    classes <- c(classname, vapply(chain, function(g) g$classname, ""), "R6")
+    # Unnamed superclasses have a NULL classname and add no class
+    classes <- c(classname, unlist(lapply(chain, function(g) g$classname)), "R6")
   } else {
     classes <- NULL
   }

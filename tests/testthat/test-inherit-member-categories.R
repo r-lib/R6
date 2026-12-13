@@ -89,4 +89,25 @@ for (portable in c(TRUE, FALSE)) {
       "Member 'x' is a public field in superclass 'A' but an active binding in subclass 'B'"
     )
   })
+
+  test_that(paste0("Unnamed superclasses work and are named in errors (portable = ", portable, ")"), {
+    A <- R6Class(portable = portable, public = list(x = 1))
+    B <- R6Class("B", portable = portable, inherit = A, public = list(y = 2))
+    expect_identical(class(B$new()), c("B", "R6"))
+    C <- R6Class("C", portable = portable, inherit = A, active = list(x = function() 2))
+    expect_error(
+      C$new(),
+      "Member 'x' is a public field in superclass 'unnamed' but an active binding in subclass 'C'"
+    )
+  })
+
+  test_that(paste0("finalize() may move from public to private (portable = ", portable, ")"), {
+    A <- suppressMessages(
+      R6Class("A", portable = portable, public = list(finalize = function() NULL))
+    )
+    B <- R6Class("B", portable = portable, inherit = A,
+      private = list(finalize = function() NULL)
+    )
+    expect_no_error(suppressMessages(B$new()))
+  })
 }
