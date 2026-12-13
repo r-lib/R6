@@ -1,6 +1,8 @@
 R6 2.6.1.9000
 ========
 
+* Creating an object now fails with an error when a subclass overrides a public, private or active member of a superclass with a member of another category. Previously, the override was ignored silently or failed with `symbol already has a regular binding` (@M-Colley, #166, #168, #172).
+
 * In `.DollarNames.R6()`, add a default value for `pattern = ""`.
 
 R6 2.6.1

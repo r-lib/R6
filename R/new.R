@@ -13,6 +13,8 @@ generator_funs$new <- function(...) {
     if (!identical(portable, inherit$portable))
       stop("Sub and superclass must both be portable or non-portable.")
 
+    check_member_categories(self)
+
     # Merge fields over superclass fields, recursively --------------
     recursive_merge <- function(obj, which) {
       if (is.null(obj)) return(NULL)

@@ -37,3 +37,45 @@ encapsulate({
     list2env(x, envir)
   }
 })
+
+# Check that a member is in the same category (public, private, active) in a
+# class and its superclasses. A member that is overridden by a member of
+# another category is silently ignored or fails with an unclear error when
+# the object is created.
+check_member_categories <- function(generator) {
+  categories <- function(gen) {
+    list(
+      public  = c(names(gen$public_fields), names(gen$public_methods)),
+      private = c(names(gen$private_fields), names(gen$private_methods)),
+      active  = names(gen$active)
+    )
+  }
+
+  gens <- list()
+  gen <- generator
+  while (!is.null(gen)) {
+    gens[[length(gens) + 1L]] <- gen
+    gen <- gen$get_inherit()
+  }
+  cats <- lapply(gens, categories)
+
+  for (i in seq_len(length(gens) - 1L)) {
+    for (j in seq(i + 1L, length(gens))) {
+      for (sub_cat in names(cats[[i]])) {
+        for (super_cat in setdiff(names(cats[[j]]), sub_cat)) {
+          dup <- intersect(cats[[i]][[sub_cat]], cats[[j]][[super_cat]])
+          if (length(dup) != 0) {
+            stop(
+              "Member '", dup[1], "' is ", super_cat, " in superclass '",
+              gens[[j]]$classname, "' but ", sub_cat, " in subclass '",
+              gens[[i]]$classname, "'. A subclass cannot override a member ",
+              "with a member of another category (public, private, active).",
+              call. = FALSE
+            )
+          }
+        }
+      }
+    }
+  }
+  invisible(TRUE)
+}
