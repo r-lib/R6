@@ -5,7 +5,7 @@ generator_funs$new <- function(...) {
   # Get superclass object -------------------------------------------
   inherit <- get_inherit()
 
-  chain <- NULL
+  superclassnames <- NULL
 
   # Some checks on superclass ---------------------------------------
   if (!is.null(inherit)) {
@@ -15,8 +15,8 @@ generator_funs$new <- function(...) {
     if (!identical(portable, inherit$portable))
       stop("Sub and superclass must both be portable or non-portable.")
 
-    # Generators of all superclasses, nearest first. The chain is walked once
-    # per object, because get_inherit() evaluates an expression.
+    # Generators of all superclasses, nearest first. get_inherit() evaluates
+    # an expression, so the chain is walked only once per object.
     chain <- get_superclass_chain(inherit)
 
     # Check member categories, once per chain of classes ----------------
@@ -29,21 +29,24 @@ generator_funs$new <- function(...) {
       self$checked_chain <- chain
     }
 
-    # Merge fields over superclass fields, recursively --------------
-    recursive_merge <- function(which) {
-      merged <- NULL
-      for (obj in rev(chain)) merged <- merge_vectors(merged, obj[[which]])
-      merged
+    # Merge fields over superclass fields, and collect class names ----
+    # The most distant superclass comes first. Unnamed superclasses have a
+    # NULL classname and add no class.
+    super_public_fields  <- NULL
+    super_private_fields <- NULL
+    for (i in rev(seq_along(chain))) {
+      super_public_fields  <- merge_vectors(super_public_fields,
+                                            chain[[i]]$public_fields)
+      super_private_fields <- merge_vectors(super_private_fields,
+                                            chain[[i]]$private_fields)
+      superclassnames <- c(chain[[i]]$classname, superclassnames)
     }
-    public_fields  <- merge_vectors(recursive_merge("public_fields"),
-                                    public_fields)
-    private_fields <- merge_vectors(recursive_merge("private_fields"),
-                                    private_fields)
+    public_fields  <- merge_vectors(super_public_fields, public_fields)
+    private_fields <- merge_vectors(super_private_fields, private_fields)
   }
 
   if (class) {
-    # Unnamed superclasses have a NULL classname and add no class
-    classes <- c(classname, unlist(lapply(chain, function(g) g$classname)), "R6")
+    classes <- c(classname, superclassnames, "R6")
   } else {
     classes <- NULL
   }

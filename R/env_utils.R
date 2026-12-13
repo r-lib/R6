@@ -10,12 +10,6 @@ encapsulate({
     })
   }
 
-  # Get names of all superclasses
-  get_superclassnames <- function(inherit) {
-    if (is.null(inherit)) return(NULL)
-    c(inherit$classname, get_superclassnames(inherit$get_inherit()))
-  }
-
   # Wrapper around list2env with a NULL check. In R <3.2.0, if an empty unnamed
   # list is passed to list2env(), it errors. But an empty named list is OK. For
   # R >=3.2.0, this wrapper is not necessary.
@@ -39,8 +33,12 @@ encapsulate({
 
   # Get the generators of all superclasses, nearest first.
   get_superclass_chain <- function(inherit) {
-    if (is.null(inherit)) return(NULL)
-    c(list(inherit), get_superclass_chain(inherit$get_inherit()))
+    chain <- list()
+    while (!is.null(inherit)) {
+      chain[[length(chain) + 1L]] <- inherit
+      inherit <- inherit$get_inherit()
+    }
+    chain
   }
 
   # Check that a name is in the same category in a class and in all of its
