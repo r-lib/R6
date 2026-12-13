@@ -1,7 +1,7 @@
 R6 2.6.1.9000
 ========
 
-* Creating an object now fails with an error when a subclass overrides a public, private or active member of a superclass with a member of another category. Previously, the override was ignored silently or failed with `symbol already has a regular binding` (@M-Colley, #166, #168, #172).
+* `$new()` now fails with an error when a name is in different categories (public field, public method, private field, private method, active binding) in a class and one of its superclasses. Previously, a field overridden by a method lost the method, a method overridden by a field kept the field, a public member overridden by a private one kept both, and a public member overridden by an active binding failed with `symbol already has a regular binding`. Code that relied on these overrides can break. The check runs once per class; a superclass changed with `$set()` after the subclass created an object is not checked again (@M-Colley, #166, #168, #172).
 
 * In `.DollarNames.R6()`, add a default value for `pattern = ""`.
 

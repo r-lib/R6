@@ -36,46 +36,49 @@ encapsulate({
     }
     list2env(x, envir)
   }
-})
 
-# Check that a member is in the same category (public, private, active) in a
-# class and its superclasses. A member that is overridden by a member of
-# another category is silently ignored or fails with an unclear error when
-# the object is created.
-check_member_categories <- function(generator) {
-  categories <- function(gen) {
-    list(
-      public  = c(names(gen$public_fields), names(gen$public_methods)),
-      private = c(names(gen$private_fields), names(gen$private_methods)),
-      active  = names(gen$active)
+  # Get the generators of all superclasses, nearest first.
+  get_superclass_chain <- function(inherit) {
+    if (is.null(inherit)) return(NULL)
+    c(list(inherit), get_superclass_chain(inherit$get_inherit()))
+  }
+
+  # Check that a name is in the same category in a class and in all of its
+  # superclasses. `gens` is the list of generators, subclass first. A member
+  # that is overridden by a member of another category is silently ignored,
+  # or fails with an unclear error, when the object is created.
+  check_member_categories <- function(gens) {
+    labels <- c(
+      public_fields   = "a public field",
+      public_methods  = "a public method",
+      private_fields  = "a private field",
+      private_methods = "a private method",
+      active          = "an active binding"
     )
-  }
-
-  gens <- list()
-  gen <- generator
-  while (!is.null(gen)) {
-    gens[[length(gens) + 1L]] <- gen
-    gen <- gen$get_inherit()
-  }
-  cats <- lapply(gens, categories)
-
-  for (i in seq_len(length(gens) - 1L)) {
-    for (j in seq(i + 1L, length(gens))) {
-      for (sub_cat in names(cats[[i]])) {
-        for (super_cat in setdiff(names(cats[[j]]), sub_cat)) {
-          dup <- intersect(cats[[i]][[sub_cat]], cats[[j]][[super_cat]])
-          if (length(dup) != 0) {
-            stop(
-              "Member '", dup[1], "' is ", super_cat, " in superclass '",
-              gens[[j]]$classname, "' but ", sub_cat, " in subclass '",
-              gens[[i]]$classname, "'. A subclass cannot override a member ",
-              "with a member of another category (public, private, active).",
-              call. = FALSE
-            )
-          }
-        }
-      }
+    nms <- character(0)
+    cats <- character(0)
+    classnames <- character(0)
+    for (gen in gens) {
+      n <- lapply(names(labels), function(g) names(gen[[g]]))
+      nms <- c(nms, unlist(n))
+      cats <- c(cats, rep(labels, lengths(n)))
+      classnames <- c(classnames, rep(gen$classname, sum(lengths(n))))
     }
+
+    # Compare each name with its first occurrence, which is the one in the
+    # class closest to the subclass.
+    first <- match(nms, nms)
+    bad <- which(cats != cats[first])
+    if (length(bad) != 0) {
+      i <- bad[1]
+      stop(
+        "Member '", nms[i], "' is ", cats[i], " in superclass '",
+        classnames[i], "' but ", cats[first[i]], " in subclass '",
+        classnames[first[i]], "'. A subclass cannot override a member with ",
+        "a member of another category.",
+        call. = FALSE
+      )
+    }
+    invisible(TRUE)
   }
-  invisible(TRUE)
-}
+})

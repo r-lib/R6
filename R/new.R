@@ -5,6 +5,8 @@ generator_funs$new <- function(...) {
   # Get superclass object -------------------------------------------
   inherit <- get_inherit()
 
+  chain <- NULL
+
   # Some checks on superclass ---------------------------------------
   if (!is.null(inherit)) {
     if (!inherits(inherit, "R6ClassGenerator"))
@@ -13,21 +15,34 @@ generator_funs$new <- function(...) {
     if (!identical(portable, inherit$portable))
       stop("Sub and superclass must both be portable or non-portable.")
 
-    check_member_categories(self)
+    # Generators of all superclasses, nearest first. The chain is walked once
+    # per object, because get_inherit() evaluates an expression.
+    chain <- get_superclass_chain(inherit)
+
+    # Check member categories, once per chain of classes ----------------
+    # The chain of superclass generators that passed the check is stored in
+    # the generator, so the check is not repeated for every object. $set()
+    # resets it. A superclass that is changed with $set() after this class
+    # has created an object is not checked again.
+    if (!identical(chain, self$checked_chain)) {
+      check_member_categories(c(list(self), chain))
+      self$checked_chain <- chain
+    }
 
     # Merge fields over superclass fields, recursively --------------
-    recursive_merge <- function(obj, which) {
-      if (is.null(obj)) return(NULL)
-      merge_vectors(recursive_merge(obj$get_inherit(), which), obj[[which]])
+    recursive_merge <- function(which) {
+      merged <- NULL
+      for (obj in rev(chain)) merged <- merge_vectors(merged, obj[[which]])
+      merged
     }
-    public_fields  <- merge_vectors(recursive_merge(inherit, "public_fields"),
+    public_fields  <- merge_vectors(recursive_merge("public_fields"),
                                     public_fields)
-    private_fields <- merge_vectors(recursive_merge(inherit, "private_fields"),
+    private_fields <- merge_vectors(recursive_merge("private_fields"),
                                     private_fields)
   }
 
   if (class) {
-    classes <- c(classname, get_superclassnames(inherit), "R6")
+    classes <- c(classname, vapply(chain, function(g) g$classname, ""), "R6")
   } else {
     classes <- NULL
   }

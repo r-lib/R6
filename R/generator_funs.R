@@ -63,6 +63,9 @@ generator_funs$set <- function(which = NULL, name = NULL, value, overwrite = FAL
          " generator.")
   }
 
+  # The member categories need to be checked again.
+  self$checked_chain <- NULL
+
   # Assign in correct group. Create group if it doesn't exist.
   if (is.null(self[[group]]))
     self[[group]] <- list()

@@ -510,6 +510,9 @@ R6Class <- encapsulate(function(classname = NULL, public = list(),
   generator$class        <- class
   generator$lock_class   <- lock_class
 
+  # Chain of superclass generators that passed the member category check
+  generator$checked_chain <- NULL
+
   # Separate fields from methods
   generator$public_fields   <- get_nonfunctions(public)
   generator$private_fields  <- get_nonfunctions(private)
